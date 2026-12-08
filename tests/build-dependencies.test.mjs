@@ -35,9 +35,8 @@ test('Legacy matching uses bounded globstar preprocessing and callable exports',
   assert.equal(minimatch('assets/icon.png', '**/*.png'), true);
   assert.equal(minimatch('assets/icon.txt', '**/*.png'), false);
   const pattern = '**/../a/'.repeat(12) + 'target';
-  const parsed = new minimatch.Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 32 });
-  assert.ok(parsed.globParts.length <= 32);
-  assert.equal(parsed.match('unrelated.txt'), false);
+  assert.throws(() => new minimatch.Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 32 }), RangeError);
+  assert.equal(minimatch('unrelated.txt', pattern), false);
 });
 
 test('Archive tooling preserves callbacks, globbing, unpacking, and extraction', async () => {
