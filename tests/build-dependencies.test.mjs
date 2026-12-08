@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import os from 'node:os';
 import path from 'node:path';
@@ -65,6 +65,25 @@ test('Archive tooling preserves callbacks, globbing, unpacking, and extraction',
     assert.equal(asar.extractFile(archive, 'assets/icon.txt').toString(), 'fixture icon');
     assert.equal(asar.statFile(archive, 'assets/icon.txt').unpacked, true);
     assert.equal(asar.extractFile(archive, '.hidden').toString(), 'hidden fixture');
+  } finally {
+    assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('Packager tar calls create and extract archives through promises', async () => {
+  const tar = createRequire(require.resolve('app-builder-lib'))('tar');
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'eorzea-tar-'));
+  try {
+    const source = path.join(directory, 'source');
+    const target = path.join(directory, 'target');
+    await mkdir(path.join(source, 'assets'), { recursive: true });
+    await mkdir(target);
+    await writeFile(path.join(source, 'assets', 'icon.txt'), 'fixture icon');
+    const file = path.join(directory, 'fixture.tar.gz');
+    await tar.create({ file, cwd: source, gzip: true, portable: true, prefix: 'package' }, ['.']);
+    await tar.extract({ file, cwd: target, strip: 1 });
+    assert.equal(await readFile(path.join(target, 'assets', 'icon.txt'), 'utf8'), 'fixture icon');
   } finally {
     assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
     await rm(directory, { recursive: true, force: true });
